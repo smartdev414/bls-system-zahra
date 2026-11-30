@@ -6,6 +6,7 @@ import { can, courseTeachScope } from "@/lib/permissions"
 import { isAssessment, questionMarking } from "@/lib/quiz"
 import { notifyStudentMarked, rescoreAttempt } from "@/lib/test-marking"
 import { isOwnAnswerVideo, keyOfUrl } from "@/lib/test-recordings"
+import { fixAnswerVideosSoon } from "@/lib/answer-video-format"
 import { deleteObject } from "@/lib/s3"
 
 // PATCH /api/tutor/lessons/[id]/results/answers/[answerId] — { marks: number } or { feedbackVideoUrl: string | null }
@@ -54,6 +55,7 @@ async function handlePATCH(
         return NextResponse.json({ message: "That is not a feedback video for this student" }, { status: 400 })
       }
       await prisma.quizAttemptAnswer.update({ where: { id: answerId }, data: { feedbackVideoUrl } })
+      if (feedbackVideoUrl) fixAnswerVideosSoon()
       // The one it replaces is not kept.
       const old = answer.feedbackVideoUrl && answer.feedbackVideoUrl !== feedbackVideoUrl ? keyOfUrl(answer.feedbackVideoUrl) : null
       if (old) void deleteObject(old).catch((err) => console.error("[feedback] deleting the old video", old, err))

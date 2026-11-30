@@ -6,6 +6,7 @@ import {
   cleanNotes, criteriaOf, isFeedbackVideo, notifyReflectionReviewed, recordReflectionComplete, textMap,
 } from "@/lib/reflections"
 import { teachableReflection } from "../access"
+import { fixAnswerVideosSoon } from "@/lib/answer-video-format"
 
 /**
  * One student's self-reflection, as their teacher reads it.
@@ -107,6 +108,7 @@ async function handlePOST(req: NextRequest, { params }: { params: Promise<{ id: 
       return NextResponse.json({ message: "Someone else has just dealt with this." }, { status: 409 })
     }
 
+    if (videoUrl) fixAnswerVideosSoon()
     if (outcome === "COMPLETE") await recordReflectionComplete(id, studentId)
     void notifyReflectionReviewed(id, studentId, outcome)
     return NextResponse.json({ status: outcome })

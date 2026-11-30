@@ -12,6 +12,7 @@ import {
   revealsAnswers, sameWord, signQuestionsForStudent,
 } from "@/lib/quiz"
 import { isOwnAnswerVideo } from "@/lib/test-recordings"
+import { fixAnswerVideosSoon } from "@/lib/answer-video-format"
 import { notifyTeachersToMark } from "@/lib/test-marking"
 import { inBackground } from "@/lib/push"
 import { awardIfFinished } from "@/lib/trophies"
@@ -166,6 +167,10 @@ async function handlePOST(
         },
       },
     })
+
+    // Recordings the browser saved in a form some players can't start are
+    // rewritten as plain MP4s before anyone comes to watch them.
+    if (attempt.answers.some((a) => a.videoUrl)) fixAnswerVideosSoon()
 
     // Auto-complete lesson if passed
     if (passed && enrollment) {

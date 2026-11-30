@@ -21,10 +21,21 @@ const MAX_SECONDS = 30 * 60
 /** How fast the student's video can be played in the studio. */
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2]
 
-/** What the browser can record, best first (Safari only does MP4). */
+/**
+ * What the browser can record, best first. MP4 (H.264) first: the iPhone app
+ * cannot play WebM, and the server only has to tidy an MP4 up
+ * (lib/answer-video-format.ts) rather than re-encode it.
+ */
 function recordingType(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined
-  return ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t))
+  return [
+    "video/mp4;codecs=avc1,mp4a.40.2",
+    "video/mp4;codecs=avc1",
+    "video/mp4",
+    "video/webm;codecs=vp9,opus",
+    "video/webm;codecs=vp8,opus",
+    "video/webm",
+  ].find((t) => MediaRecorder.isTypeSupported(t))
 }
 
 function canShareScreen(): boolean {

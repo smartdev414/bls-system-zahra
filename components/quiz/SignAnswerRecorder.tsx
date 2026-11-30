@@ -11,10 +11,21 @@ import { WATERMARK_CENTER_Y, WATERMARK_HEIGHT, WATERMARK_OPACITY } from "@/lib/l
 /** One sign takes seconds; recording stops by itself after this. */
 const MAX_SECONDS = 30
 
-/** What the browser can record, best first (Safari only does MP4). */
+/**
+ * What the browser can record, best first. MP4 (H.264) first: the iPhone app
+ * cannot play WebM, and the server only has to tidy an MP4 up
+ * (lib/answer-video-format.ts) rather than re-encode it. Chrome/Edge record
+ * MP4 since v126, Safari only does MP4; Firefox still falls back to WebM.
+ */
 function recordingType(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined
-  return ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t))
+  return [
+    "video/mp4;codecs=avc1",
+    "video/mp4",
+    "video/webm;codecs=vp9",
+    "video/webm;codecs=vp8",
+    "video/webm",
+  ].find((t) => MediaRecorder.isTypeSupported(t))
 }
 
 /**

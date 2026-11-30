@@ -174,3 +174,27 @@ export async function uploadObject(
 ): Promise<void> {
   await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: body, ContentType: contentType, ...extra }))
 }
+
+/** Bytes `start`…`end` (inclusive) of an object; fewer when the object is shorter. */
+export async function downloadRange(key: string, start: number, end: number): Promise<Buffer> {
+  const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key, Range: `bytes=${start}-${end}` }))
+  if (!res.Body) throw new Error(`Object not found in storage: ${key}`)
+  return Buffer.from(await res.Body.transformToByteArray())
+}
+
+/** Stream an object to a file on disk — for files too big to hold in memory. */
+export async function downloadToFile(key: string, path: string): Promise<void> {
+  const { createWriteStream } = await import("fs")
+  const { pipeline } = await import("stream/promises")
+  const res = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: key }))
+  if (!res.Body) throw new Error(`Object not found in storage: ${key}`)
+  await pipeline(res.Body as NodeJS.ReadableStream, createWriteStream(path))
+}
+
+/** Upload a file from disk (up to S3's 5 GB single-PUT limit). */
+export async function uploadFile(key: string, path: string, contentType: string): Promise<void> {
+  const { createReadStream } = await import("fs")
+  const { stat } = await import("fs/promises")
+  const { size } = await stat(path)
+  await s3.send(new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: createReadStream(path), ContentLength: size, ContentType: contentType }))
+}
