@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   Users, Search, Loader2, ShieldCheck, ShieldOff, UserCog, MoreHorizontal, ChevronRight,
   UserCheck, Trash2, Clock, Check, X, BookOpen, SlidersHorizontal, VideoOff, Video, Pencil,
-  PauseCircle, PlayCircle,
+  PauseCircle, PlayCircle, KeyRound, Copy, RefreshCw,
 } from "lucide-react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -22,8 +22,9 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog"
-import { useFetch, usePatchCallback, useDeleteCallback } from "@/hooks/use-fetch"
+import { useFetch, usePatchCallback, usePostCallback, useDeleteCallback } from "@/hooks/use-fetch"
 import { useDebounce } from "@/hooks/use-debounce"
+import { toast } from "sonner"
 import { Pagination } from "@/components/ui/pagination"
 import { can, roleLabel, type AppRole } from "@/lib/permissions"
 import { TUTOR_AREAS, type TutorAccess, type TutorArea } from "@/lib/tutor-areas"
@@ -90,6 +91,8 @@ export function UsersManager({ viewerRole = "ADMIN" }: { viewerRole?: AppRole } 
   const assignableRoles = viewerRole === "ADMIN" ? ASSIGNABLE_ROLES.admin : ASSIGNABLE_ROLES.support
   const canDelete = can(viewerRole, "users.delete")
   const canSetAccess = can(viewerRole, "users.tutorAccess")
+  // Setting someone's password is for administrators only, not the support team.
+  const canSetPassword = viewerRole === "ADMIN"
   const [query, setQuery] = useRememberedState("query", "")
   const [roleFilter, setRoleFilter] = useRememberedState("roleFilter", "all")
   const [page, setPage] = useRememberedState("page", 1)
@@ -268,6 +271,7 @@ export function UsersManager({ viewerRole = "ADMIN" }: { viewerRole?: AppRole } 
               assignableRoles={assignableRoles}
               canDelete={canDelete}
               canSetAccess={canSetAccess}
+              canSetPassword={canSetPassword}
             />
           ))}
         </div>
@@ -313,12 +317,14 @@ function UserRow({
   assignableRoles,
   canDelete,
   canSetAccess,
+  canSetPassword,
 }: {
   user: UserItem
   onMutated: () => void
   assignableRoles: AppRole[]
   canDelete: boolean
   canSetAccess: boolean
+  canSetPassword: boolean
 }) {
   const initials = user.name.split(" ").filter(Boolean).map((n) => n[0]).join("").toUpperCase().slice(0, 2)
   // Sign-ups often only give a first name; nudge staff to add the rest.
@@ -327,6 +333,7 @@ function UserRow({
   const [accessOpen, setAccessOpen] = useState(false)
   const [editing, setEditing] = useState(false)
   const [suspending, setSuspending] = useState(false)
+  const [settingPassword, setSettingPassword] = useState(false)
 
   const { execute: updateRole } = usePatchCallback<
     { user: UserItem },
@@ -591,6 +598,11 @@ function UserRow({
                     <PlayCircle className="size-4 mr-2" /> Lift suspension
                   </DropdownMenuItem>
                 )}
+                {canSetPassword && (
+                  <DropdownMenuItem onSelect={() => setSettingPassword(true)}>
+                    <KeyRound className="size-4 mr-2" /> Reset password…
+                  </DropdownMenuItem>
+                )}
                 {canDelete && (
                   <>
                     <DropdownMenuSeparator />
@@ -619,6 +631,7 @@ function UserRow({
       {editing && (
         <EditNameDialog user={user} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onMutated() }} />
       )}
+      {settingPassword && <ResetPasswordDialog user={user} onClose={() => setSettingPassword(false)} />}
       {suspending && (
         <SuspendDialog
           user={user}
@@ -697,6 +710,105 @@ function EditNameDialog({ user, onClose, onSaved }: {
             {saving ? <Loader2 className="size-4 animate-spin mr-1.5" /> : <Check className="size-4 mr-1.5" />}
             Save
           </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// ─── Reset password — an admin sets one and passes it on ─────────────────────
+
+/** Twelve characters that are easy to read out or type: no 0/O, 1/l/I. */
+function generatePassword(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
+  const bytes = new Uint32Array(12)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (n) => chars[n % chars.length]).join("")
+}
+
+function ResetPasswordDialog({ user, onClose }: { user: UserItem; onClose: () => void }) {
+  const [password, setPassword] = useState(generatePassword)
+  const [done, setDone] = useState(false)
+  const { execute: save, loading: saving } = usePostCallback<{ message: string }, { password: string }>(
+    `/api/admin/users/${user.id}/password`,
+    {
+      successMessage: `Password reset for ${user.name}`,
+      // No errorMessage: the server says what's wrong.
+      onSuccess: () => setDone(true),
+    },
+  )
+  const tooShort = password.length < 8
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(password)
+      toast.success("Password copied")
+    } catch {
+      toast.error("Could not copy — select it and copy it by hand")
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{done ? "Password reset" : "Reset password"}</DialogTitle>
+          <DialogDescription>{user.name} · {user.email}</DialogDescription>
+        </DialogHeader>
+        {done ? (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm">
+              Their new password is below. Send it to {user.name} — it isn&apos;t shown again once you close this.
+              They can change it in Settings after signing in.
+            </p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-base select-all break-all">{password}</code>
+              <Button variant="outline" size="icon" onClick={copy} aria-label="Copy password"><Copy className="size-4" /></Button>
+            </div>
+          </div>
+        ) : (
+          <form
+            id={`reset-password-${user.id}`}
+            className="flex flex-col gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (!tooShort) save({ password })
+            }}
+          >
+            <Label htmlFor={`password-${user.id}`}>New password</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id={`password-${user.id}`}
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+                value={password}
+                maxLength={200}
+                onChange={(e) => setPassword(e.target.value)}
+                className="h-11 font-mono text-base"
+              />
+              <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" onClick={() => setPassword(generatePassword())} aria-label="Suggest another password">
+                <RefreshCw className="size-4" />
+              </Button>
+            </div>
+            <p className={`text-xs ${tooShort ? "text-destructive" : "text-muted-foreground"}`}>
+              At least 8 characters. Keep the suggested one or type your own. Their old password stops working straight away,
+              and any reset link already emailed to them is cancelled.
+            </p>
+          </form>
+        )}
+        <DialogFooter>
+          {done ? (
+            <Button onClick={onClose}>Done</Button>
+          ) : (
+            <>
+              <Button variant="outline" onClick={onClose}>Cancel</Button>
+              <Button type="submit" form={`reset-password-${user.id}`} disabled={saving || tooShort}>
+                {saving ? <Loader2 className="size-4 animate-spin mr-1.5" /> : <KeyRound className="size-4 mr-1.5" />}
+                Set password
+              </Button>
+            </>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
