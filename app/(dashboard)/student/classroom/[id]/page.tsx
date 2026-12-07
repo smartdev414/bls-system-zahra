@@ -564,16 +564,13 @@ function RemovedFromSessionScreen() {
         <h2 className="text-2xl font-black">You were removed from the session</h2>
         <p className="text-muted-foreground mt-2 text-sm">
           Your tutor removed you from this live class. If you think this was a mistake,
-          send them a message before trying to join again.
+          speak to them before trying to join again.
         </p>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3">
         <Button asChild size="lg">
           <Link href="/student/classroom">Back to Classroom</Link>
-        </Button>
-        <Button asChild variant="outline" size="lg">
-          <Link href="/student/messages">Message your tutor</Link>
         </Button>
       </div>
     </div>

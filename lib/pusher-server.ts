@@ -16,18 +16,6 @@ export function getPusher(): Pusher {
   return _pusher
 }
 
-/** Trigger a new-message event on the conversation's private channel */
-export async function triggerNewMessage(
-  conversationId: string,
-  payload: unknown,
-) {
-  await getPusher().trigger(
-    `private-conversation-${conversationId}`,
-    "new-message",
-    payload,
-  )
-}
-
 /** Notify a user's personal channel (e.g. sidebar badge update) */
 export async function triggerUserEvent(
   userId: string,

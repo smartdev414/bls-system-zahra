@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react"
 import { hoursLabel, type ReceptiveTotals } from "@/lib/receptive-log"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
+import { usePathname } from "next/navigation"
 import {
   Users, Search, BookOpen, Loader2, ChevronDown, ChevronUp,
   CalendarPlus, Check, Filter, ArrowUpDown, FolderOpen, Eye,
@@ -274,7 +274,6 @@ function InviteModal({
 
 
 export function StudentsManager() {
-  const router = useRouter()
   // Admins see the same list; their course pages live under /admin.
   const pathname = usePathname()
   const base = pathname.startsWith("/admin") ? "/admin" : "/tutor"
@@ -290,7 +289,6 @@ export function StudentsManager() {
   const [levelFilter, setLevelFilter] = useRememberedState<string>("levelFilter", "ALL")
   const [sortKey, setSortKey] = useRememberedState<SortKey>("sortKey", "name-asc")
   const [inviteStudent, setInviteStudent] = useState<Student | null>(null)
-  const [messagingId, setMessagingId] = useState<string | null>(null)
   const [showGroups, setShowGroups] = useState(false)
   const [showEmailInvite, setShowEmailInvite] = useState(false)
 
@@ -365,20 +363,6 @@ export function StudentsManager() {
 
   const totalPages = Math.ceil(processed.length / PAGE_SIZE)
   const paginated = processed.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-
-  async function openMessage(student: Student) {
-    setMessagingId(student.id)
-    try {
-      await fetch("/api/messages/conversations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipientId: student.id }),
-      })
-      router.push("/tutor/messages")
-    } finally {
-      setMessagingId(null)
-    }
-  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -521,7 +505,6 @@ export function StudentsManager() {
               const overallCompletion = student.courses.length > 0
                 ? Math.round(student.courses.reduce((s, c) => s + c.completion, 0) / student.courses.length)
                 : 0
-              const isMessaging = messagingId === student.id
 
               return (
                 <div key={student.id}>

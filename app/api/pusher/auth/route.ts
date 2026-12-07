@@ -29,20 +29,14 @@ async function handlePOST(req: NextRequest) {
   if (
     channelName.length > 200 ||
     /[^A-Za-z0-9_\-=@,.;]/.test(channelName) ||
-    !(channelName.startsWith("private-user-") || channelName.startsWith("private-conversation-"))
+    !channelName.startsWith("private-user-")
   ) {
     return NextResponse.json({ message: "Invalid channel_name" }, { status: 400 })
   }
 
-  // Only allow subscribing to channels the user owns:
-  // - private-conversation-<id>  → verified after subscription; we allow any authenticated user
-  //   (the conversation route already enforces membership)
-  // - private-user-<userId>      → only the matching user
-  if (channelName.startsWith("private-user-")) {
-    const userId = channelName.replace("private-user-", "")
-    if (userId !== session.sub) {
-      return NextResponse.json({ message: "Forbidden" }, { status: 403 })
-    }
+  // Only allow subscribing to your own channel: private-user-<userId>.
+  if (channelName.replace("private-user-", "") !== session.sub) {
+    return NextResponse.json({ message: "Forbidden" }, { status: 403 })
   }
 
   const authResponse = getPusher().authorizeChannel(socketId, channelName)

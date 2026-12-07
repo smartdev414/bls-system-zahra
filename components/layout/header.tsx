@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 import {
   BookOpen, FlaskConical, Library, Video, Users,
-  LayoutDashboard, Settings, LogOut, ChevronDown, ShieldCheck, Tag, FolderOpen, MessageSquare, Clapperboard,
+  LayoutDashboard, Settings, LogOut, ChevronDown, ShieldCheck, Tag, FolderOpen, Clapperboard,
   Activity, Ticket, Star, Menu, X, Wifi,
   CalendarDays, UserPlus, Headset, GraduationCap, MapPin, Trophy, MessageSquarePlus, LogIn, Eye,
 } from "lucide-react"
@@ -25,7 +25,6 @@ import {
 import { cn } from "@/lib/utils"
 import { useDeleteCallback } from "@/hooks/use-fetch"
 import { NotificationBell } from "@/components/ui/notification-bell"
-import { MessagesBadge } from "@/components/layout/messages-badge"
 import { AccessibilityMenu } from "@/components/accessibility/accessibility-menu"
 import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-button"
 import { roleLabel } from "@/lib/permissions"
@@ -185,7 +184,6 @@ type HeaderProps = {
 
 export function Header({ role, user }: HeaderProps) {
   const pathname = usePathname()
-  const isMessagesRole = role === "STUDENT" || role === "TUTOR"
 
   const navItems =
     role === "TUTOR" ? tutorNav
@@ -286,9 +284,6 @@ export function Header({ role, user }: HeaderProps) {
                 >
                   <Icon className="size-4" />
                   {label}
-                  {label === "Messages" && isMessagesRole && user.id && (
-                    <MessagesBadge userId={user.id} />
-                  )}
                 </Link>
               )
             })}
@@ -419,9 +414,6 @@ export function Header({ role, user }: HeaderProps) {
                 >
                   <Icon className="size-4 shrink-0" />
                   {label}
-                  {label === "Messages" && isMessagesRole && user.id && (
-                    <MessagesBadge userId={user.id} />
-                  )}
                 </Link>
               )
             })}

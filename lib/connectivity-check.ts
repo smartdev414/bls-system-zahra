@@ -92,7 +92,7 @@ const TITLES: Record<CheckId, string> = {
   reconnect:     "Staying connected",
   devices:       "Camera and microphone",
   storage:       "Lesson materials",
-  notifications: "Messages and alerts",
+  notifications: "Live alerts",
 }
 
 const ESSENTIAL: Record<CheckId, boolean> = {
@@ -500,7 +500,7 @@ async function checkNotifications(configured: boolean): Promise<CheckResult> {
     return {
       ...blank("notifications"),
       state: "pass",
-      summary: "Messages and 'your class is starting' alerts will arrive live.",
+      summary: "Alerts such as 'your class is starting' will arrive live.",
       detail: [`connected via ${client.connection.state}`],
     }
   } catch (err) {
