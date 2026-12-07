@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useMemo, useEffect, createContext, useContext } from "react"
+import React, { useState, useMemo, useEffect, useRef, createContext, useContext } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
@@ -270,6 +270,21 @@ function ScheduleSessionDialog({
   const [savedTutors, setSavedTutors] = useState<TutorResult[] | null>(null)
   const [showPicker, setShowPicker] = useState(false)
   const [showTutorPicker, setShowTutorPicker] = useState(false)
+  // The pickers open on top of this form. On iPhone, the tap that closes a
+  // picker could also close this form, which wiped everything entered so far
+  // (2026-12-07). So while a picker is open, or just after it closes, the form
+  // stays open.
+  const pickerClosedAt = useRef(0)
+  function closePicker(which: "students" | "tutors") {
+    pickerClosedAt.current = Date.now()
+    if (which === "students") setShowPicker(false)
+    else setShowTutorPicker(false)
+  }
+  function handleOpenChange(v: boolean) {
+    if (!v && (showPicker || showTutorPicker || Date.now() - pickerClosedAt.current < 800)) return
+    setOpen(v)
+    if (!v && !isEdit) resetForm()
+  }
   const [repeatWeekly, setRepeatWeekly] = useState(false)
   const [repeatWeeks, setRepeatWeeks] = useState(4)
   // Support Team staff schedule on a tutor's behalf, so the class needs an owner.
@@ -410,6 +425,12 @@ function ScheduleSessionDialog({
       `Take ${removed.map((p) => p.name).join(", ")} off this class? They will no longer be invited.`,
     )) return
 
+    // An invite-only class with nobody invited is invisible to every student,
+    // which looks to the tutor as if scheduling failed.
+    if (!isEdit && visibility === "INVITE_ONLY" && invitedStudents.length === 0 && !window.confirm(
+      "No students are invited, so no student will see this class. Schedule it anyway?",
+    )) return
+
     setSubmitting(true)
     setSubmitError(null)
 
@@ -479,7 +500,7 @@ function ScheduleSessionDialog({
   if (!access.calendar) return null
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v && !isEdit) resetForm() }}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       {!isEdit && showScheduleButton && (
         <DialogTrigger asChild>
           <Button size="sm">
@@ -910,9 +931,9 @@ function ScheduleSessionDialog({
           known={invitedStudents}
           onConfirm={(_ids: any, students: React.SetStateAction<StudentResult[]>) => {
             setInvitedStudents(students)
-            setShowPicker(false)
+            closePicker("students")
           }}
-          onClose={() => setShowPicker(false)}
+          onClose={() => closePicker("students")}
         />
       )}
 
@@ -922,9 +943,9 @@ function ScheduleSessionDialog({
           selected={new Set(invitedTutors.map((t) => t.id))}
           onConfirm={(_ids, tutors) => {
             setInvitedTutors(tutors)
-            setShowTutorPicker(false)
+            closePicker("tutors")
           }}
-          onClose={() => setShowTutorPicker(false)}
+          onClose={() => closePicker("tutors")}
         />
       )}
     </Dialog>
