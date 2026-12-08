@@ -39,6 +39,11 @@ async function handleGET() {
         status: c.status,
         closesAt: c.closesAt?.toISOString() ?? null,
         level: c.level,
+        // The schedule form splits courses by format: without it, face-to-face
+        // courses were offered in the online calendar, and classes linked to
+        // them vanished from it (2026-12-08).
+        format: c.format,
+        venue: c.venue,
         category: c.category,
         enrollmentCount: c._count.enrollments,
         sectionCount: c._count.sections,
