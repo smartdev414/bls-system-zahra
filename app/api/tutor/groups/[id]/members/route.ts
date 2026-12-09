@@ -27,9 +27,10 @@ async function handlePOST(
     const group = await prisma.studentGroup.findFirst({ where: { id, ...ownerScope(session) } })
     if (!group) return NextResponse.json({ message: "Group not found" }, { status: 404 })
 
-    // Only real students can be group members.
+    // Any existing user can be a group member, not only students (DeafSign
+    // teachers group staff with their students too).
     const students = await prisma.user.findMany({
-      where: { id: { in: [...new Set(studentIds)] }, role: "STUDENT" },
+      where: { id: { in: [...new Set(studentIds)] } },
       select: { id: true },
     })
     const memberIds = students.map((s) => s.id)
