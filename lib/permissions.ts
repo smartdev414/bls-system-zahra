@@ -114,9 +114,10 @@ const TUTOR_CAPABILITIES: Capability[] = [
 /**
  * Support Team — office staff who run the timetable and look after students.
  *
- * They set classes up and put students in them, but they are deliberately kept
- * out of teaching material: no lesson resources, no dictionary, no downloads,
- * no audit logs, no platform settings, and no ability to hand out staff roles.
+ * They set classes up and put students in them, and (on DeafSign) build course
+ * content: sections, lessons and their videos. They still get no lesson
+ * resources library, no dictionary, no downloads, no audit logs, no platform
+ * settings, and no ability to hand out staff roles.
  */
 const SUPPORT_CAPABILITIES: Capability[] = [
   "dashboard.view",
@@ -127,6 +128,9 @@ const SUPPORT_CAPABILITIES: Capability[] = [
   "courses.create",
   "courses.edit",
   "courses.publish",
+  // DeafSign: support staff write course content too (sections, lessons,
+  // videos), decided 2026-12-10.
+  "lessons.manage",
   "enrolments.manage",
   "groups.manage",
   "students.view",

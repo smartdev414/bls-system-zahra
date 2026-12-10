@@ -29,7 +29,7 @@ async function handleGET(_req: NextRequest) {
   try {
     const session = await getSession()
     if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
-    if (session.role !== "TUTOR" && session.role !== "ADMIN") {
+    if (session.role !== "TUTOR" && session.role !== "ADMIN" && session.role !== "SUPPORT") {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 })
     }
     const isAdmin = session.role === "ADMIN"
@@ -162,7 +162,7 @@ async function handlePOST(req: NextRequest) {
     // the office knows exactly what is in it. A tutor may add videos — their
     // own recordings, or a clip someone filmed for them — to a library only
     // they see, ready to go into a class.
-    if (session.role !== "ADMIN" && session.role !== "TUTOR") {
+    if (session.role !== "ADMIN" && session.role !== "TUTOR" && session.role !== "SUPPORT") {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 })
     }
 

@@ -14,7 +14,7 @@ async function handleGET(_req: NextRequest) {
   try {
     const session = await getSession()
     if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
-    if (session.role !== "TUTOR" && session.role !== "ADMIN") {
+    if (session.role !== "TUTOR" && session.role !== "ADMIN" && session.role !== "SUPPORT") {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 })
     }
 
@@ -34,7 +34,7 @@ async function handlePUT(req: NextRequest) {
   try {
     const session = await getSession()
     if (!session) return NextResponse.json({ message: "Unauthorized" }, { status: 401 })
-    if (session.role !== "TUTOR" && session.role !== "ADMIN") {
+    if (session.role !== "TUTOR" && session.role !== "ADMIN" && session.role !== "SUPPORT") {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 })
     }
 

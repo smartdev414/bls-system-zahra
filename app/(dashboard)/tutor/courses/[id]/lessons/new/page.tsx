@@ -29,7 +29,7 @@ export default function NewLessonPage({ params }: { params: Promise<{ id: string
   // switch. Anyone else has nothing to do here, so go back to the course
   // instead of showing a form that can't save.
   const canAddLessons = useTutorAccess().lessons
-  const viewOnly = coursesBase === "/support/courses" || (coursesBase === "/tutor/courses" && !canAddLessons)
+  const viewOnly = coursesBase === "/tutor/courses" && !canAddLessons
   useEffect(() => {
     if (viewOnly) router.replace(`${coursesBase}/${id}`)
   }, [viewOnly, router, coursesBase, id])

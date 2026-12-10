@@ -3,6 +3,6 @@
 import { CoursesManager } from "@/components/admin/courses-manager"
 
 export default function SupportCoursesPage() {
-  // Opening a course shows its lessons and videos, read only.
-  return <CoursesManager builderBase="/support/courses" viewOnly />
+  // Support staff build course content with the same editor admins use.
+  return <CoursesManager builderBase="/support/courses" />
 }

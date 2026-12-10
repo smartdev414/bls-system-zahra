@@ -10,7 +10,7 @@ import { usePathname } from "next/navigation"
 export function useCoursesBase(): "/admin/courses" | "/support/courses" | "/tutor/courses" {
   const pathname = usePathname()
   if (pathname?.startsWith("/admin")) return "/admin/courses"
-  // Support staff read course content (view only) inside their own portal.
+  // Support staff build course content inside their own portal.
   if (pathname?.startsWith("/support")) return "/support/courses"
   return "/tutor/courses"
 }
