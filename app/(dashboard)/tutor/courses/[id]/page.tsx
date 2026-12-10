@@ -368,7 +368,7 @@ return (
       {/* Back */}
       <Button asChild variant="ghost" size="sm" className="self-start -ml-2">
         <Link href={coursesBase}>
-          <ChevronLeft className="size-4 mr-1" /> {coursesBase === "/admin/courses" ? "All Courses" : "My Courses"}
+          <ChevronLeft className="size-4 mr-1" /> {coursesBase === "/tutor/courses" ? "My Courses" : "All Courses"}
         </Link>
       </Button>
 

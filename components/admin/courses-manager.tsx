@@ -78,7 +78,14 @@ export function CoursesManager({
   canCreate = true,
   builderBase,
   canDelete = false,
-}: { canCreate?: boolean; builderBase?: string; canDelete?: boolean } = {}) {
+  viewOnly = false,
+}: {
+  canCreate?: boolean
+  builderBase?: string
+  canDelete?: boolean
+  /** Support: open a course to read its content, but no copying (needs lesson rights). */
+  viewOnly?: boolean
+} = {}) {
   const [query, setQuery] = useRememberedState("query", "")
   const [statusFilter, setStatusFilter] = useRememberedState("statusFilter", "all")
   const [page, setPage] = useRememberedState("page", 1)
@@ -116,7 +123,7 @@ export function CoursesManager({
             {loading ? "\u00A0" : `${data?.total ?? 0} course${data?.total !== 1 ? "s" : ""} on the platform`}
           </p>
         </div>
-        {canCreate && <NewCourseDialog onCreated={refetch} builderBase={builderBase} />}
+        {canCreate && <NewCourseDialog onCreated={refetch} builderBase={viewOnly ? undefined : builderBase} />}
       </div>
 
       {/* Filters */}
@@ -158,10 +165,11 @@ export function CoursesManager({
               course={course}
               onMutated={refetch}
               onEditTeachers={() => setTeachersFor(course)}
-              onCopy={builderBase ? () => setCopyOf(course) : undefined}
+              onCopy={builderBase && !viewOnly ? () => setCopyOf(course) : undefined}
               onEditDetails={() => setDetailsFor(course)}
               onDelete={canDelete ? () => setDeleting(course) : undefined}
               builderBase={builderBase}
+              viewOnly={viewOnly}
             />
           ))}
         </div>
@@ -219,7 +227,7 @@ export function CoursesManager({
 
 // ─── Course row ───────────────────────────────────────────────────────────────
 
-function CourseRow({ course, onMutated, onEditTeachers, onCopy, onEditDetails, onDelete, builderBase }: {
+function CourseRow({ course, onMutated, onEditTeachers, onCopy, onEditDetails, onDelete, builderBase, viewOnly }: {
   course: CourseItem
   onMutated: () => void
   onEditTeachers: () => void
@@ -230,6 +238,7 @@ function CourseRow({ course, onMutated, onEditTeachers, onCopy, onEditDetails, o
   /** Offered to admins only: makes the course again for another group. */
   onCopy?: () => void
   builderBase?: string
+  viewOnly?: boolean
 }) {
   const cfg = statusConfig[course.status]
   const StatusIcon = cfg.icon
@@ -309,7 +318,9 @@ function CourseRow({ course, onMutated, onEditTeachers, onCopy, onEditDetails, o
             {builderBase && (
               <Button asChild variant="outline" size="sm">
                 <Link href={`${builderBase}/${course.id}`}>
-                  <Pencil className="size-3.5 mr-1.5" /> Manage
+                  {viewOnly
+                    ? <><BookOpen className="size-3.5 mr-1.5" /> Open</>
+                    : <><Pencil className="size-3.5 mr-1.5" /> Manage</>}
                 </Link>
               </Button>
             )}

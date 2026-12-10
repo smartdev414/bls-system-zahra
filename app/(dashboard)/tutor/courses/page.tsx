@@ -77,7 +77,7 @@ export default function TutorCoursesPage() {
             {data.courses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((course) => {
               const StatusIcon = statusIcon[course.status]
               return (
-                <Card key={course.id} className="overflow-hidden group border-0 bg-card pt-0">
+                <Card key={course.id} className="overflow-hidden group border-0 bg-card pt-0 relative cursor-pointer hover:shadow-md transition-shadow">
                   <div className="p-3 pb-0">
                     <div className="aspect-video bg-primary/10 flex items-center justify-center relative overflow-hidden rounded-lg">
                       {course.thumbnailUrl ? (
@@ -122,7 +122,9 @@ export default function TutorCoursesPage() {
                     </div>
 
                     <Button asChild className="w-full" size="sm" variant="outline">
-                      <Link href={`/tutor/courses/${course.id}`}>
+                      {/* The link covers the whole card, so a tap on the picture or
+                          title opens the course too, not only this button. */}
+                      <Link href={`/tutor/courses/${course.id}`} className="after:absolute after:inset-0 after:content-['']">
                         Open Course <ChevronRight className="size-4 ml-1" />
                       </Link>
                     </Button>

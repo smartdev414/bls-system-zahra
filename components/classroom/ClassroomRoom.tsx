@@ -783,6 +783,10 @@ export function ClassroomRoom({
 
   // ── Finger pointer state ───────────────────────────────────────────────────
   const [pointerMode,   setPointerMode]   = useState(false)
+  // Read inside the pointer data-channel handler, which must not depend on a
+  // stale render's value.
+  const pointerModeRef = useRef(false)
+  useEffect(() => { pointerModeRef.current = pointerMode }, [pointerMode])
   const [livePointer,   setLivePointer]   = useState<{ x: number; y: number } | null>(null)
   const slideAreaRef    = useRef<HTMLDivElement>(null)
   const lastPointerSent = useRef(0)
@@ -1296,7 +1300,10 @@ export function ClassroomRoom({
   // ── Data channel: finger pointer ───────────────────────────────────────────
 
   const { send: sendPointer } = useDataChannel(POINTER_TOPIC, (msg) => {
-    if (isTutor) return  // tutor drives the pointer, no need to react to own echoes
+    // Only whoever is pointing right now drives their own hand. A co-teacher
+    // (the class's interpreter, say) follows the lead's pointer like a student;
+    // ignoring it for every teacher left the interpreter unable to see it.
+    if (isTutor && pointerModeRef.current) return
     try {
       const data = JSON.parse(dec.decode(msg.payload)) as PointerAction
       if (data.action === "move") {
@@ -4979,9 +4986,14 @@ export function ClassroomRoom({
               >
               <div
                 ref={slideAreaRef}
-                className="flex-1 min-w-0 min-h-0 overflow-hidden relative"
+                // Hide the system cursor on the slide and everything drawn in it,
+                // so only the hand shows. An inline style on this box alone left
+                // the arrow showing in some browsers.
+                className={cn(
+                  "flex-1 min-w-0 min-h-0 overflow-hidden relative",
+                  isTutor && pointerMode && "cursor-none [&_*]:cursor-none",
+                )}
                 onPointerMove={handleSlidePointerMove}
-                style={isTutor && pointerMode ? { cursor: "none" } : undefined}
               >
                 {presentKind === "video" ? (
                   <VideoPlayer

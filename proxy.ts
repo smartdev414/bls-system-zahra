@@ -80,6 +80,18 @@ export async function proxy(request: NextRequest) {
   // approved yet, who owns none) → send them home
   if (session && tree && (awaitingApproval || !TREE_ROLES[tree].includes(session.role))) {
     const url = request.nextUrl.clone()
+    // A teacher or support member who is also on a course's student list (an
+    // interpreter, say) gets the student class notifications, whose links point
+    // at /student/classroom. Send them to the same class in their own
+    // dashboard; that classroom checks they were invited to it.
+    const classroom = pathname.match(/^\/student\/classroom(?:\/([^/]+))?\/?$/)
+    if (classroom && !awaitingApproval && (session.role === "SUPPORT" || session.role === "TUTOR")) {
+      const base = session.role === "SUPPORT" ? "/support" : "/tutor"
+      url.pathname = classroom[1]
+        ? `${base}/classroom/${classroom[1]}`
+        : (base === "/support" ? "/support/timetable" : "/tutor/sessions")
+      return NextResponse.redirect(url)
+    }
     url.pathname = home(session.role)
     return NextResponse.redirect(url)
   }
