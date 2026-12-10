@@ -60,7 +60,11 @@ function SignThumb({ sign }: { sign: DictionarySign }) {
 }
 
 function PickerBody({ onOpenChange, onPick, multiple = true, description, initialLevel }: Omit<Props, "open">) {
-  const dictionaryHref = usePathname()?.startsWith("/admin") ? "/admin/signs" : "/tutor/dictionary"
+  const pathname = usePathname()
+  // Support staff read the dictionary here but have no dictionary page to open.
+  const dictionaryHref = pathname?.startsWith("/admin")
+    ? "/admin/signs"
+    : pathname?.startsWith("/support") ? null : "/tutor/dictionary"
   const [query, setQuery] = useState("")
   const [search, setSearch] = useState("")
   const [level, setLevel] = useState<CourseLevel | "">(initialLevel ?? "")
@@ -176,7 +180,9 @@ function PickerBody({ onOpenChange, onPick, multiple = true, description, initia
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {data?.total ?? 0} sign{data?.total === 1 ? "" : "s"} with a video.{" "}
-            <Link href={dictionaryHref} className="text-primary hover:underline">Signs still to be filmed</Link> are not shown.
+            {dictionaryHref
+              ? <Link href={dictionaryHref} className="text-primary hover:underline">Signs still to be filmed</Link>
+              : "Signs still to be filmed"} are not shown.
           </span>
           <button type="button" className="font-medium text-primary hover:underline" onClick={toggleAllShown}>
             {allShownPicked ? "Unselect these" : `Select all ${shownUsable.length} shown`}
@@ -195,7 +201,9 @@ function PickerBody({ onOpenChange, onPick, multiple = true, description, initia
             {search || level || category
               ? "No signs with a video match your search."
               : "No signs in the dictionary have a video yet."}
-            <Link href={dictionaryHref} className="text-primary font-medium hover:underline">Open the dictionary</Link>
+            {dictionaryHref && (
+              <Link href={dictionaryHref} className="text-primary font-medium hover:underline">Open the dictionary</Link>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">

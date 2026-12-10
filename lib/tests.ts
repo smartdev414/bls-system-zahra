@@ -23,20 +23,23 @@ export const READY_QUESTION = {
  * test, so a change reaches every course using it. Attempts are kept on the
  * lesson, so each course has its own results.
  *
- * Tutors and admins both use the bank. Everyone sees every test so the school's
- * work is shared; a tutor changes the tests they made and copies the others,
- * an admin changes any.
+ * Tutors, admins and support staff use the bank. Everyone sees every test so
+ * the school's work is shared; a tutor changes the tests they made and copies
+ * the others, admins and support staff (who build content for the school)
+ * change any.
  */
 
 type Who = { role: string; sub: string }
 
 /** Prisma `where` fragment: the tests this person may change. */
+const editsAnyTest = (role: string) => role === "ADMIN" || role === "SUPPORT"
+
 export function testEditScope(session: Who): Prisma.TestWhereInput {
-  return session.role === "ADMIN" ? {} : { createdById: session.sub }
+  return editsAnyTest(session.role) ? {} : { createdById: session.sub }
 }
 
 export function canEditTest(session: Who, test: { createdById: string | null }): boolean {
-  return session.role === "ADMIN" || test.createdById === session.sub
+  return editsAnyTest(session.role) || test.createdById === session.sub
 }
 
 /** Prisma `where` fragment: the courses this person may put a test in — the ones they teach. */

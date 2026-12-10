@@ -538,7 +538,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
         )}
       </div>
       {test.placements.map((p) => {
-        const coursesBase = testsBase.startsWith("/admin") ? "/admin/courses" : "/tutor/courses"
+        const coursesBase = testsBase.replace(/\/tests$/, "/courses")
         return (
           <div key={p.lessonId} className="flex flex-wrap items-center gap-3 rounded-xl border bg-background p-3">
             <Badge variant="outline" className={cn("text-[0.625rem] shrink-0", levelColor[p.course.level])}>{levelLabel[p.course.level]}</Badge>

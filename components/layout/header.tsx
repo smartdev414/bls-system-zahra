@@ -117,8 +117,9 @@ const adminDropdownNav: NavItem[] = [
   { label: "Support desk", href: "/support", icon: Headset },
 ]
 
-// Support Team — the timetable and the people on it. No dictionary, no lesson
-// resources, no audit logs: see SUPPORT_CAPABILITIES in lib/permissions.ts.
+// Support Team — the timetable, the people on it, and course content (courses
+// and tests). No lesson resources, no audit logs: see SUPPORT_CAPABILITIES in
+// lib/permissions.ts.
 const supportNav: NavEntry[] = [
   { label: "Dashboard", href: "/support", icon: LayoutDashboard },
   {
@@ -130,6 +131,7 @@ const supportNav: NavEntry[] = [
   {
     label: "Courses", icon: BookOpen, items: [
       { label: "Courses", href: "/support/courses", icon: BookOpen },
+      { label: "Tests", href: "/support/tests", icon: FlaskConical },
       { label: "Enrolments", href: "/support/enrolments", icon: UserPlus },
     ],
   },
