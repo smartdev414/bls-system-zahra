@@ -2693,12 +2693,37 @@ export function ClassroomRoom({
     }
   }, [pointerMode, safeSendPointer, cancelPendingPointer])
 
-  const handleSlidePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+  /**
+   * Follow the tutor's mouse over the slide while pointing.
+   *
+   * Listened for on the whole window, not on the slide box: in Safari something
+   * layered over the slide was taking the mouse, so the box never heard it —
+   * no hand, and the arrow still showing. Every move reaches the window
+   * whatever is on top, so this works out from the coordinates whether the
+   * mouse is over the slide, and hides the cursor at page level while it is.
+   */
+  useEffect(() => {
     if (!isTutor || !pointerMode) return
-    const host = slideAreaRef.current
-    if (!host) return
-    const hostRect = host.getBoundingClientRect()
-    if (hostRect.width === 0 || hostRect.height === 0) return
+    const root = document.documentElement
+    const onMove = (e: PointerEvent) => {
+      const host = slideAreaRef.current
+      if (!host) return
+      const hostRect = host.getBoundingClientRect()
+      const inside =
+        hostRect.width > 0 && hostRect.height > 0 &&
+        e.clientX >= hostRect.left && e.clientX <= hostRect.right &&
+        e.clientY >= hostRect.top && e.clientY <= hostRect.bottom
+      root.classList.toggle("slide-pointing", inside)
+      if (inside) moveSlidePointerRef.current(e.clientX, e.clientY, hostRect)
+    }
+    window.addEventListener("pointermove", onMove, { passive: true })
+    return () => {
+      window.removeEventListener("pointermove", onMove)
+      root.classList.remove("slide-pointing")
+    }
+  }, [isTutor, pointerMode])
+
+  const moveSlidePointer = useCallback((clientX: number, clientY: number, hostRect: DOMRect) => {
 
     // Measure against the drawn slide when we know where it is. Falling back to
     // the panel keeps the legacy PPTX path working exactly as before.
@@ -2713,12 +2738,15 @@ export function ClassroomRoom({
     // letterbox beside the slide; freezing the hand at its last position there
     // is precisely the "it doesn't follow me" complaint, whereas tracking to the
     // slide edge is both truthful and what the tutor expects.
-    const x = Math.min(1, Math.max(0, (e.clientX - originX) / width))
-    const y = Math.min(1, Math.max(0, (e.clientY - originY) / height))
+    const x = Math.min(1, Math.max(0, (clientX - originX) / width))
+    const y = Math.min(1, Math.max(0, (clientY - originY) / height))
 
     setLivePointer({ x, y })
     queuePointer(x, y)
-  }, [isTutor, pointerMode, queuePointer])
+  }, [queuePointer])
+  // The window listener above always calls the latest version.
+  const moveSlidePointerRef = useRef(moveSlidePointer)
+  useEffect(() => { moveSlidePointerRef.current = moveSlidePointer }, [moveSlidePointer])
 
   // There is deliberately no `onPointerLeave` handler any more. Taking the hand
   // down when the teacher's cursor wandered off the slide meant it vanished
@@ -4986,14 +5014,9 @@ export function ClassroomRoom({
               >
               <div
                 ref={slideAreaRef}
-                // Hide the system cursor on the slide and everything drawn in it,
-                // so only the hand shows. An inline style on this box alone left
-                // the arrow showing in some browsers.
-                className={cn(
-                  "flex-1 min-w-0 min-h-0 overflow-hidden relative",
-                  isTutor && pointerMode && "cursor-none [&_*]:cursor-none",
-                )}
-                onPointerMove={handleSlidePointerMove}
+                // Pointer moves are followed on the window (see moveSlidePointer),
+                // and the cursor hidden by the `slide-pointing` page class.
+                className="flex-1 min-w-0 min-h-0 overflow-hidden relative"
               >
                 {presentKind === "video" ? (
                   <VideoPlayer

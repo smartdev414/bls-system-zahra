@@ -263,3 +263,11 @@ html[data-underline-links] a:not([role="button"]):not([data-slot="button"]):not(
 .lk-participant-media-video[data-lk-orientation].object-contain {
   object-fit: contain;
 }
+
+/* The tutor is pointing at the slides and the mouse is over them: only the hand
+   pointer shows. Set on <html> by ClassroomRoom, so nothing layered over the
+   slide can bring the arrow back. */
+html.slide-pointing,
+html.slide-pointing * {
+  cursor: none !important;
+}
