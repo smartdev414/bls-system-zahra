@@ -7,7 +7,8 @@ import {
   Loader2, ChevronRight, CheckCircle2, FilePen, Archive,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { useFetch } from "@/hooks/use-fetch"
 import { Pagination } from "@/components/ui/pagination"
@@ -77,7 +78,12 @@ export default function TutorCoursesPage() {
             {data.courses.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((course) => {
               const StatusIcon = statusIcon[course.status]
               return (
-                <Card key={course.id} className="overflow-hidden group border-0 bg-card pt-0 relative cursor-pointer hover:shadow-md transition-shadow">
+                // The whole card is the link, so a click on the picture or title
+                // opens the course too. (An invisible layer stretched from the
+                // button did not work: the button's press effect moves it, which
+                // shrinks that layer mid-click and the click was lost.)
+                <Link key={course.id} href={`/tutor/courses/${course.id}`} className="block rounded-xl focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <Card className="h-full overflow-hidden group border-0 bg-card pt-0 cursor-pointer hover:shadow-md transition-shadow">
                   <div className="p-3 pb-0">
                     <div className="aspect-video bg-primary/10 flex items-center justify-center relative overflow-hidden rounded-lg">
                       {course.thumbnailUrl ? (
@@ -121,15 +127,12 @@ export default function TutorCoursesPage() {
                       </div>
                     </div>
 
-                    <Button asChild className="w-full" size="sm" variant="outline">
-                      {/* The link covers the whole card, so a tap on the picture or
-                          title opens the course too, not only this button. */}
-                      <Link href={`/tutor/courses/${course.id}`} className="after:absolute after:inset-0 after:content-['']">
-                        Open Course <ChevronRight className="size-4 ml-1" />
-                      </Link>
-                    </Button>
+                    <span className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full")}>
+                      Open Course <ChevronRight className="size-4 ml-1" />
+                    </span>
                   </CardContent>
                 </Card>
+                </Link>
               )
             })}
           </div>
