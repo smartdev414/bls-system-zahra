@@ -15,7 +15,7 @@ import { messagesPath } from "@/lib/messaging-shared"
 // desktop notification when the site is not in front, and a short vibration
 // on phones. The thread that is open on screen is not announced.
 //
-// The unread number also shows in the tab title, "(3) Teach Me Sign", and on
+// The unread number also shows in the tab title, "(3) Deaf Signs", and on
 // the app icon when the site is installed.
 
 let unread = 0
@@ -94,7 +94,7 @@ export function useUnreadMessages(userId: string, role: string): number {
 const countLabel = (n: number) => (n > 99 ? "99+" : String(n))
 const COUNT_PREFIX = /^\(\d+\+?\) /
 
-// The tab title: "(3) Teach Me Sign", flashing a "sent a message" line while
+// The tab title: "(3) Deaf Signs", flashing a "sent a message" line while
 // the tab is in the background. Next.js rewrites the title on every page
 // change, so the count is put back whenever that happens.
 let pageTitle = ""
