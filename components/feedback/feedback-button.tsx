@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from "react"
+import { usePathname } from "next/navigation"
 import {
   MessageSquarePlus, X, Bug, Lightbulb, Sparkles, HelpCircle,
   Paperclip, Loader2, CheckCircle2, Image, Video, FileText, Trash2,
@@ -320,10 +321,14 @@ export function FeedbackButton() {
     return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, show)
   }, [])
 
+  // The messages screen has its Send button in that corner; feedback is still in the menu.
+  const pathname = usePathname()
+  const onMessages = pathname?.endsWith("/messages") ?? false
+
   return (
     <>
       {/* Floating trigger */}
-      <button
+      {!onMessages && <button
         data-app-feedback
         onClick={() => setOpen(true)}
         title="Send feedback"
@@ -336,7 +341,7 @@ export function FeedbackButton() {
       >
         <MessageSquarePlus className="size-4" />
         <span className="hidden sm:inline">Feedback</span>
-      </button>
+      </button>}
 
       {/* Backdrop */}
       {open && (

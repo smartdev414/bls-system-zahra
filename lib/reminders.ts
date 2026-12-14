@@ -16,6 +16,9 @@
  *   • Behind on homework   — work outstanding and nothing done for a week;
  *                            at most once a week per course, counting the
  *                            reminders tutors send by hand
+ *   • Missed messages      — an email about chat messages left unread for
+ *                            15 minutes, at most hourly (lib/missed-messages.ts;
+ *                            email only, the chat has its own live alerts)
  *
  * Each goes out through createNotification(s), so it lands in the bell, by
  * email and on the student's phone. Every reminder is first claimed in
@@ -31,6 +34,7 @@ import { completeOverdueLiveSessions } from "@/lib/live-session-status"
 import { announceHandouts } from "@/lib/class-handouts"
 import { courseTests, testStatuses, statusOf, UNFINISHED } from "@/lib/test-progress"
 import { openCourses } from "@/lib/course-closing"
+import { missedMessageEmails } from "@/lib/missed-messages"
 
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
@@ -324,7 +328,12 @@ export async function runReminders(now: Date = new Date()) {
   const homework = await homeworkReminders(now)
   const handouts = await announceHandouts(now)
   const trophies = await trophyRound()
+  // On its own: failing must not stop the rest of the round.
+  const messages = await missedMessageEmails(now).catch((err) => {
+    console.error("[reminders] missed messages", err)
+    return 0
+  })
   // Keys only need to outlive the windows they guard (a week at most).
   await prisma.reminderSent.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - 30 * DAY) } } })
-  return { classes, unlocked, tests, homework, handouts, trophies }
+  return { classes, unlocked, tests, homework, handouts, trophies, messages }
 }

@@ -48,8 +48,9 @@ export async function deleteUserAccount(id: string): Promise<DeleteUserResult> {
       })
     }
 
+    // Their direct conversations go with them; in groups, only their messages do.
+    await tx.conversation.deleteMany({ where: { type: "DIRECT", members: { some: { userId: id } } } })
     await tx.message.deleteMany({ where: { senderId: id } })
-    await tx.conversation.deleteMany({ where: { OR: [{ studentId: id }, { tutorId: id }] } })
     await tx.ticketComment.deleteMany({ where: { authorId: id } })
     await tx.review.deleteMany({ where: { studentId: id } })
     await tx.tutorReview.deleteMany({ where: { OR: [{ studentId: id }, { tutorId: id }] } })

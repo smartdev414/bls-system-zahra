@@ -1,10 +1,15 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Hand } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 
 export function Footer() {
+  const pathname = usePathname()
+  // The messages screen fills the window; a footer under it only gets in the way.
+  if (pathname.endsWith("/messages")) return null
+
   return (
     <footer className="bg-background border-t">
       <div className="max-w-7xl mx-auto px-6 py-6 flex flex-col xl:flex-row items-center justify-between gap-4">

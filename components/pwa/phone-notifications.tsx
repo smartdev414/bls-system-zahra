@@ -27,7 +27,7 @@ export function PhoneNotificationsCard() {
             {on ? <Bell className="size-5" /> : <BellOff className="size-5" />}
           </div>
           <div className="min-w-0">
-            <h2 className="font-semibold">Phone notifications</h2>
+            <h2 className="font-semibold">Phone and desktop notifications</h2>
             <p className="text-sm text-muted-foreground mt-0.5">
               {on
                 ? <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="size-3.5 text-emerald-600" />On for this device.</span>

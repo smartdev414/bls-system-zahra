@@ -269,8 +269,8 @@ model User {
   attendances             LiveSessionAttendance[]
   sessionInvites          LiveSessionInvite[]
   reviews                 Review[]
-  studentConversations    Conversation[]           @relation("StudentConversations")
-  tutorConversations      Conversation[]           @relation("TutorConversations")
+  conversationMemberships ConversationMember[]
+  conversationsCreated    Conversation[]           @relation("ConversationsCreated")
   sentMessages            Message[]                @relation("SentMessages")
   notifications           Notification[]
   pushSubscriptions       PushSubscription[]
@@ -915,34 +915,88 @@ model TutorReview {
   @@index([tutorId])
 }
 
-model Conversation {
-  id            String   @id @default(cuid())
-  studentId     String
-  tutorId       String
-  lastMessageAt DateTime @default(now())
-  createdAt     DateTime @default(now())
-
-  student  User      @relation("StudentConversations", fields: [studentId], references: [id])
-  tutor    User      @relation("TutorConversations", fields: [tutorId], references: [id])
-  messages Message[]
-
-  @@unique([studentId, tutorId])
-  @@index([studentId])
-  @@index([tutorId])
+/// DIRECT: two people, found again by `directKey` (their two ids, sorted,
+/// joined with ":") so a pair only ever has one conversation. GROUP: a named
+/// conversation of any size, made by staff or a tutor (lib/messaging.ts).
+enum ConversationType {
+  DIRECT
+  GROUP
 }
 
+/// USER: something a person sent. SYSTEM: a line the platform writes into the
+/// conversation ("Sam added Alex", "Sam renamed the group"), never counted as
+/// unread.
+enum MessageKind {
+  USER
+  SYSTEM
+}
+
+model Conversation {
+  id            String           @id @default(cuid())
+  type          ConversationType @default(DIRECT)
+  // Groups only: the name everyone sees.
+  title         String?
+  directKey     String?          @unique
+  createdById   String?
+  lastMessageAt DateTime         @default(now())
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @default(now()) @updatedAt
+
+  createdBy User?                @relation("ConversationsCreated", fields: [createdById], references: [id], onDelete: SetNull)
+  members   ConversationMember[]
+  messages  Message[]
+
+  @@index([lastMessageAt])
+}
+
+/// Being a member is what lets someone read and write a conversation (and
+/// subscribe to its live channel). Leaving or being removed deletes the row.
+model ConversationMember {
+  conversationId String
+  userId         String
+  // Group admins may rename the group and add or remove people. Staff always can.
+  isAdmin        Boolean  @default(false)
+  joinedAt       DateTime @default(now())
+  // Everything sent before this has been seen: drives unread counts and the
+  // "Seen" / "Seen by 3" marks under a message.
+  lastReadAt     DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+  @@index([userId])
+}
+
+/// A message can carry any mix of a subject line (email-style), written text,
+/// a sign-language video and one file. At least one of text, video or file.
 model Message {
-  id             String   @id @default(cuid())
+  id             String      @id @default(cuid())
   conversationId String
   senderId       String
-  content        String
-  isRead         Boolean  @default(false)
-  createdAt      DateTime @default(now())
+  kind           MessageKind @default(USER)
+  subject        String?
+  content        String      @default("")
+  // A recorded or uploaded sign video, kept under messages/{conversationId}/…
+  videoUrl       String?
+  videoDuration  Int? // seconds
+  attachmentUrl  String?
+  attachmentName String?
+  attachmentMime String?
+  attachmentSize Int?
+  // The message this one answers (shown as a quote above it).
+  replyToId      String?
+  // The sender took it back: the text and files are cleared, the row stays so
+  // the conversation shows "Message deleted" where it was.
+  deletedAt      DateTime?
+  createdAt      DateTime    @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("SentMessages", fields: [senderId], references: [id])
+  replyTo      Message?     @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]    @relation("MessageReplies")
 
-  @@index([conversationId])
+  @@index([conversationId, createdAt])
   @@index([senderId])
 }
 

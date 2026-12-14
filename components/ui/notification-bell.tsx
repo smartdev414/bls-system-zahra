@@ -18,6 +18,8 @@ import {
   BellOff,
   Download,
   Trophy,
+  MessageSquare,
+  Loader2,
 } from "lucide-react"
 import { toast } from "sonner"
 import { usePoll } from "@/hooks/use-poll"
@@ -32,6 +34,9 @@ import {
 } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { formatDistanceToNow } from "date-fns"
+import { useUnreadMessages } from "@/components/layout/messages-badge"
+import { messagesPath, type ConversationSummary } from "@/lib/messaging-shared"
+import { usePhoneNotifications } from "@/hooks/use-phone-notifications"
 
 type NotificationType =
   | "SESSION_SCHEDULED"
@@ -155,12 +160,36 @@ const typeColor: Record<NotificationType, string> = {
 
 const POLL_INTERVAL = 30_000 // 30 seconds
 
-export function NotificationBell() {
+/**
+ * The bell: notifications, and above them every conversation with unread
+ * messages, so one number says everything that is waiting. Messages count
+ * as read only when opened (the sender sees a read receipt), so "Mark all
+ * read" leaves them alone.
+ */
+export function NotificationBell({ userId, role }: { userId: string; role: string }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(false)
+  const unreadMessages = useUnreadMessages(userId, role)
+  const [chats, setChats] = useState<ConversationSummary[]>([])
+  const totalUnread = unreadCount + unreadMessages
+
+  // The unread conversations, fetched when the bell opens or the count moves.
+  useEffect(() => {
+    if (!userId || (!open && unreadMessages === 0)) return
+    if (unreadMessages === 0) { setChats([]); return }
+    let cancelled = false
+    netJson<{ conversations: ConversationSummary[] }>(
+      "/api/messages/conversations",
+      undefined,
+      { timeoutMs: POLL_TIMEOUT_MS, retries: 0, report: false },
+    )
+      .then((d) => { if (!cancelled) setChats(d.conversations.filter((c) => c.unreadCount > 0)) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [open, unreadMessages, userId])
 
   async function fetchNotifications() {
     try {
@@ -238,11 +267,11 @@ export function NotificationBell() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label="Notifications">
+        <Button variant="ghost" size="icon" className="relative" aria-label={totalUnread ? `Notifications, ${totalUnread} new` : "Notifications"}>
           <Bell className="size-4" />
-          {unreadCount > 0 && (
+          {totalUnread > 0 && (
             <span className="absolute top-1 right-1 min-w-[1.1rem] h-[1.1rem] rounded-full bg-primary text-[0.5625rem] font-bold text-primary-foreground flex items-center justify-center px-0.5 leading-none">
-              {unreadCount > 99 ? "99+" : unreadCount}
+              {totalUnread > 99 ? "99+" : totalUnread}
             </span>
           )}
         </Button>
@@ -253,9 +282,9 @@ export function NotificationBell() {
         <div className="flex items-center justify-between px-4 py-3 border-b">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-sm">Notifications</span>
-            {unreadCount > 0 && (
+            {totalUnread > 0 && (
               <Badge variant="secondary" className="h-5 px-1.5 text-[0.625rem]">
-                {unreadCount} new
+                {totalUnread} new
               </Badge>
             )}
           </div>
@@ -275,7 +304,45 @@ export function NotificationBell() {
 
         {/* List */}
         <div className="max-h-[min(420px,calc(100dvh-12rem))] overflow-y-auto overscroll-contain">
-          {notifications.length === 0 ? (
+          {chats.length > 0 && (
+            <div className="divide-y border-b">
+              {chats.map((c) => {
+                const href = `${messagesPath(role)}?conversation=${c.id}`
+                const last = c.lastMessage
+                const preview = last
+                  ? `${c.type === "GROUP" ? `${last.senderName}: ` : ""}${last.content || (last.hasVideo ? "🎥 Sign video" : "New message")}`
+                  : "New message"
+                return (
+                  <div
+                    key={c.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => { setOpen(false); router.push(href) }}
+                    onKeyDown={(e) => { if (e.key === "Enter") { setOpen(false); router.push(href) } }}
+                    className="flex gap-3 px-4 py-3 cursor-pointer bg-primary/5 hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="mt-0.5 shrink-0 size-7 rounded-full bg-muted flex items-center justify-center text-primary">
+                      <MessageSquare className="size-3.5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm leading-snug font-semibold">
+                        {c.unreadCount === 1 ? "New message" : `${c.unreadCount} new messages`}
+                        {c.type === "GROUP" ? ` in ${c.title}` : ` from ${c.title}`}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{preview}</p>
+                      <p className="text-[10px] text-muted-foreground/70 mt-1">
+                        {formatDistanceToNow(new Date(last?.createdAt ?? c.lastMessageAt), { addSuffix: true })}
+                      </p>
+                    </div>
+                    <span className="mt-1 shrink-0 self-start inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold min-w-[18px] h-[18px] px-1 leading-none">
+                      {c.unreadCount > 99 ? "99+" : c.unreadCount}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          {notifications.length === 0 && chats.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-12 text-muted-foreground">
               <BellOff className="size-8 opacity-30" />
               <span className="text-sm">No notifications yet</span>
@@ -338,6 +405,8 @@ export function NotificationBell() {
           )}
         </div>
 
+        <DesktopAlertsPrompt />
+
         {notifications.length > 0 && (
           <>
             <Separator />
@@ -350,5 +419,35 @@ export function NotificationBell() {
         )}
       </PopoverContent>
     </Popover>
+  )
+}
+
+/**
+ * Offers desktop / phone notifications to anyone who hasn't been asked yet.
+ * Turning them on signs this device up for push, so messages and reminders
+ * pop up on screen even when the site is closed.
+ */
+function DesktopAlertsPrompt() {
+  // Rendered only inside the opened popover, so never on the server.
+  const [ask, setAsk] = useState(
+    () => typeof Notification !== "undefined" && "serviceWorker" in navigator && Notification.permission === "default",
+  )
+  if (!ask) return null
+  return <DesktopAlertsButton onDone={() => setAsk(false)} />
+}
+
+function DesktopAlertsButton({ onDone }: { onDone: () => void }) {
+  const { busy, enable } = usePhoneNotifications()
+  return (
+    <div className="flex items-center gap-3 px-4 py-3 border-t bg-muted/40">
+      <Bell className="size-4 text-primary shrink-0" />
+      <p className="text-xs text-muted-foreground flex-1">
+        Get a pop-up on your computer or phone when a message arrives.
+      </p>
+      <Button size="sm" className="h-7 text-xs shrink-0" disabled={busy} onClick={() => void enable().finally(onDone)}>
+        {busy && <Loader2 className="size-3 animate-spin" />}
+        Turn on
+      </Button>
+    </div>
   )
 }

@@ -7,7 +7,7 @@ import {
   BookOpen, FlaskConical, Library, Video, Users,
   LayoutDashboard, Settings, LogOut, ChevronDown, ShieldCheck, Tag, FolderOpen, Clapperboard,
   Activity, Ticket, Star, Menu, X, Wifi,
-  CalendarDays, UserPlus, Headset, GraduationCap, MapPin, Trophy, MessageSquarePlus, LogIn, Eye,
+  CalendarDays, UserPlus, Headset, GraduationCap, MapPin, Trophy, MessageSquare, MessageSquarePlus, LogIn, Eye,
 } from "lucide-react"
 import { Logo } from "@/components/layout/logo"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -26,6 +26,7 @@ import { cn } from "@/lib/utils"
 import { useDeleteCallback } from "@/hooks/use-fetch"
 import { NotificationBell } from "@/components/ui/notification-bell"
 import { AccessibilityMenu } from "@/components/accessibility/accessibility-menu"
+import { MessagesBadge } from "@/components/layout/messages-badge"
 import { OPEN_FEEDBACK_EVENT } from "@/components/feedback/feedback-button"
 import { roleLabel } from "@/lib/permissions"
 
@@ -69,6 +70,7 @@ const studentNav: NavEntry[] = [
   },
   { label: "Tutors", href: "/student/tutors", icon: Users },
   { label: "Classroom", href: "/student/classroom", icon: Video },
+  { label: "Messages", href: "/student/messages", icon: MessageSquare },
 ]
 
 const studentDropdownNav: NavItem[] = [
@@ -106,6 +108,7 @@ const adminNav: NavEntry[] = [
       { label: "Login activity", href: "/admin/login-activity", icon: LogIn },
     ],
   },
+  { label: "Messages", href: "/admin/messages", icon: MessageSquare },
 ]
 
 const adminDropdownNav: NavItem[] = [
@@ -136,6 +139,7 @@ const supportNav: NavEntry[] = [
     ],
   },
   { label: "Students", href: "/support/students", icon: Users },
+  { label: "Messages", href: "/support/messages", icon: MessageSquare },
 ]
 
 const supportDropdownNav: NavItem[] = [
@@ -166,6 +170,7 @@ const tutorNav: NavEntry[] = [
       { label: "Reviews", href: "/tutor/reviews", icon: Star },
     ],
   },
+  { label: "Messages", href: "/tutor/messages", icon: MessageSquare },
 ]
 
 const tutorDropdownNav: NavItem[] = [
@@ -286,6 +291,9 @@ export function Header({ role, user }: HeaderProps) {
                 >
                   <Icon className="size-4" />
                   {label}
+                  {label === "Messages" && user.id && (
+                    <MessagesBadge userId={user.id} role={role} />
+                  )}
                 </Link>
               )
             })}
@@ -300,8 +308,9 @@ export function Header({ role, user }: HeaderProps) {
 
           <Separator orientation="vertical" className="h-5 mx-1" />
 
-          {/* Bell sits next to avatar — both are user-centric */}
-          <NotificationBell />
+          {/* The bell sits next to the avatar. It also lists unread messages
+              (the nav bar hides on phones) and raises the new-message alerts. */}
+          <NotificationBell userId={user.id ?? ""} role={role} />
 
           {/* Avatar dropdown */}
           <DropdownMenu>
@@ -416,6 +425,9 @@ export function Header({ role, user }: HeaderProps) {
                 >
                   <Icon className="size-4 shrink-0" />
                   {label}
+                  {label === "Messages" && user.id && (
+                    <MessagesBadge userId={user.id} role={role} />
+                  )}
                 </Link>
               )
             })}

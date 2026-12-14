@@ -10,6 +10,7 @@ import { withAudit } from "@/lib/audit"
 import { recorderSessionId } from "@/lib/recorder-pass"
 import { can, courseTeachScope } from "@/lib/permissions"
 import { parseAnswerVideoKey } from "@/lib/test-recordings"
+import { conversationOfMediaKey, membershipOf } from "@/lib/messaging"
 
 /**
  * The only way to a private video (see lib/protected-media.ts).
@@ -50,6 +51,13 @@ async function denyReason(session: SessionPayload, key: string): Promise<NextRes
     const sessionId = key.split("/")[1]
     const access = await assertCanAccessSession(session, sessionId)
     return access.error ?? null
+  }
+
+  // Sent in a conversation: `messages/{conversationId}/{userId}/…` — its members only.
+  if (key.startsWith("messages/")) {
+    const conversationId = conversationOfMediaKey(key)
+    if (!conversationId) return notFound()
+    return (await membershipOf(conversationId, session.sub)) ? null : notFound()
   }
 
   // A student's recording in a test: theirs, and the course's teaching staff's.
@@ -128,10 +136,12 @@ async function handleGET(
     // exception.
     const download = req.nextUrl.searchParams.has("download")
     const staff = session.role === "TUTOR" || session.role === "ADMIN"
-    if (download && !staff && !key.startsWith("test-answers/") && !(await studentMayDownload(key))) {
+    // Files sent in a conversation are the members' to keep, too.
+    const ownToKeep = key.startsWith("test-answers/") || key.startsWith("messages/")
+    if (download && !staff && !ownToKeep && !(await studentMayDownload(key))) {
       return NextResponse.json({ message: "Forbidden" }, { status: 403 })
     }
-    if (download && staff) {
+    if (download && staff && !key.startsWith("messages/")) {
       const off = await requireTutorAccess(session, "download")
       if (off) return off
     }

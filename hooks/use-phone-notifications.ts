@@ -98,7 +98,7 @@ export function usePhoneNotifications() {
         (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) }))
       await saveSubscription(sub)
       setState("on")
-      toast.success("Phone notifications are on")
+      toast.success("Notifications are on for this device")
       return true
     } catch (err) {
       console.error("[push] enable failed", err)

@@ -403,6 +403,75 @@ function generic(name: string, title: string, body: string, link?: string): stri
   return layout(content, body)
 }
 
+// ─── Missed messages digest ──────────────────────────────────────────────────
+
+export interface MissedConversation {
+  /** "Sam Smith", or the group's name. */
+  title: string
+  isGroup: boolean
+  /** Unread messages from others in it. */
+  count: number
+  /** The newest unread message, already shortened. */
+  latestSender: string
+  latestPreview: string
+  hasVideo: boolean
+  /** App path that opens this conversation. */
+  link: string
+}
+
+/**
+ * One email for everything someone has not read yet, so a busy group
+ * chat never sends a stream of separate emails.
+ */
+export function missedMessagesEmail(
+  recipientName: string,
+  conversations: MissedConversation[],
+  inboxLink: string,
+): { subject: string; html: string } {
+  const total = conversations.reduce((n, c) => n + c.count, 0)
+  const only = conversations.length === 1 ? conversations[0] : null
+  const subject = only
+    ? only.isGroup
+      ? `💬 ${total === 1 ? "New message" : `${total} new messages`} in ${only.title}`
+      : `💬 ${total === 1 ? "New message" : `${total} new messages`} from ${only.title}`
+    : `💬 You have ${total} unread messages in ${conversations.length} conversations`
+
+  // Up to five conversations by name; the button opens the rest.
+  const shown = conversations.slice(0, 5)
+  const rows = shown.map((c) => `
+    <tr>
+      <td style="padding:14px 16px;border:1px solid ${BORDER};border-radius:8px;background:${BG}">
+        <div style="font-size:15px;font-weight:700;color:${TEXT_MAIN};margin-bottom:4px">
+          ${escapeHtml(c.title)}
+          <span style="font-weight:600;font-size:12px;color:${PRIMARY};margin-left:6px">${c.count} unread</span>
+        </div>
+        <div style="font-size:14px;color:${TEXT_MUTED};line-height:1.6">
+          ${c.isGroup ? `<strong style="color:${TEXT_MAIN}">${escapeHtml(c.latestSender)}:</strong> ` : ""}${escapeHtml(c.latestPreview)}
+          ${c.hasVideo ? `<br/><span style="font-size:13px;color:${ACCENT}">🎥 Includes a sign video. Open the message to watch it.</span>` : ""}
+        </div>
+        <div style="margin-top:8px"><a href="${APP_URL}${c.link}" style="font-size:14px;font-weight:600;color:${PRIMARY}">Open conversation →</a></div>
+      </td>
+    </tr>
+    <tr><td style="height:10px;line-height:10px;font-size:0">&nbsp;</td></tr>`).join("")
+  const more = conversations.length - shown.length
+
+  const content = `
+    ${greeting(escapeHtml(recipientName))}
+    <div style="margin-bottom:16px">${badge("Unread Messages", ACCENT)}</div>
+    <h2 style="margin:0 0 12px;font-size:20px;font-weight:700;color:${TEXT_MAIN}">
+      ${total === 1 ? "You have a message waiting" : `You have ${total} messages waiting`}
+    </h2>
+    ${bodyText("These came in while you were away and have not been read yet.")}
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 4px">
+      ${rows}
+    </table>
+    ${more > 0 ? bodyText(`…and ${more} more conversation${more === 1 ? "" : "s"}.`) : ""}
+    ${ctaButton(only ? "Reply" : "Open Messages", only ? only.link : inboxLink)}
+  `
+  const preview = only ? `${only.latestSender}: ${only.latestPreview}` : `${total} unread messages`
+  return { subject, html: layout(content, escapeHtml(preview)) }
+}
+
 // ─── Public dispatcher ───────────────────────────────────────────────────────
 
 export const EMAIL_NOTIFICATION_TYPES = new Set<NotificationType>([

@@ -1,5 +1,6 @@
 /**
- * Every recording in a test ends up as a plain MP4 that any player can start.
+ * Every recording in a test (and every sign video sent in a message) ends up
+ * as a plain MP4 that any player can start.
  *
  * What the browsers hand us is not always that:
  *  - Chrome records MP4 as fragments (one `moof` after another) with no total
@@ -157,8 +158,11 @@ async function toPlainMp4(input: string, output: string): Promise<void> {
  */
 export async function plainMp4Url(url: string): Promise<string | null> {
   const key = keyOfUrl(url)
-  const parsed = key ? parseAnswerVideoKey(key) : null
-  if (!key || !parsed) return null
+  if (!key) return null
+  const parsed = parseAnswerVideoKey(key)
+  // A sign video sent in a message: messages/{conversation}/{user}/{uuid}/{name}.
+  const messageFolder = key.match(/^(messages\/[^/]+\/[^/]+)\/[^/]+\/([^/]+)$/)
+  if (!parsed && !messageFolder) return null
   const problem = await videoProblem(key)
   if (!problem) return null
 
@@ -168,7 +172,9 @@ export async function plainMp4Url(url: string): Promise<string | null> {
     const output = join(dir, "out.mp4")
     await downloadToFile(key, input)
     await toPlainMp4(input, output)
-    const newKey = `${ANSWER_VIDEO_PREFIX}${parsed.lessonId}/${parsed.userId}/${parsed.recordedAt}-${randomUUID()}.mp4`
+    const newKey = parsed
+      ? `${ANSWER_VIDEO_PREFIX}${parsed.lessonId}/${parsed.userId}/${parsed.recordedAt}-${randomUUID()}.mp4`
+      : `${messageFolder![1]}/${randomUUID()}/${messageFolder![2].replace(/\.[^.]+$/, "")}.mp4`
     await uploadFile(newKey, output, "video/mp4")
     console.log(`[answer-video] ${key} (${problem}) → ${newKey}`)
     return publicUrl(newKey)
@@ -181,12 +187,19 @@ export async function plainMp4Url(url: string): Promise<string | null> {
 
 type Slot = { url: string; swap: (to: string) => Promise<number> }
 
+const MESSAGE_VIDEO_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
 async function storedRecordings(): Promise<Slot[]> {
   const inFolder = { contains: `/${ANSWER_VIDEO_PREFIX}` }
-  const [answers, feedback, reflections] = await Promise.all([
+  const [answers, feedback, reflections, messages] = await Promise.all([
     prisma.quizAttemptAnswer.findMany({ where: { videoUrl: inFolder }, select: { id: true, videoUrl: true } }),
     prisma.quizAttemptAnswer.findMany({ where: { feedbackVideoUrl: inFolder }, select: { id: true, feedbackVideoUrl: true } }),
     prisma.reflectionFeedback.findMany({ where: { videoUrl: inFolder }, select: { id: true, videoUrl: true } }),
+    // Sign videos sent in messages — the recent ones; older ones were swept already.
+    prisma.message.findMany({
+      where: { videoUrl: { not: null }, deletedAt: null, createdAt: { gte: new Date(Date.now() - MESSAGE_VIDEO_WINDOW_MS) } },
+      select: { id: true, videoUrl: true },
+    }),
   ])
   // Each only if it still holds the old URL: a recording replaced or deleted
   // meanwhile is left as it now is.
@@ -202,6 +215,10 @@ async function storedRecordings(): Promise<Slot[]> {
     ...reflections.map(({ id, videoUrl: url }) => ({
       url: url!,
       swap: async (to: string) => (await prisma.reflectionFeedback.updateMany({ where: { id, videoUrl: url }, data: { videoUrl: to } })).count,
+    })),
+    ...messages.map(({ id, videoUrl: url }) => ({
+      url: url!,
+      swap: async (to: string) => (await prisma.message.updateMany({ where: { id, videoUrl: url, deletedAt: null }, data: { videoUrl: to } })).count,
     })),
   ]
 }
@@ -255,3 +272,6 @@ export async function fixAnswerVideosNow(): Promise<void> {
   fixAnswerVideosSoon()
   await running
 }
+
+/** After a sign video is sent in a message: the same background sweep. */
+export const fixMessageVideosSoon = fixAnswerVideosSoon

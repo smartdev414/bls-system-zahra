@@ -20,6 +20,7 @@
  */
 
 import { ConnectionCheck, type CheckInfo } from "livekit-client"
+import { realtimeClientOptions } from "@/lib/realtime-config"
 import { looksLikeCaptivePortal } from "./network-health"
 import type { NetworkMode } from "./network-mode"
 
@@ -92,7 +93,7 @@ const TITLES: Record<CheckId, string> = {
   reconnect:     "Staying connected",
   devices:       "Camera and microphone",
   storage:       "Lesson materials",
-  notifications: "Live alerts",
+  notifications: "Messages and alerts",
 }
 
 const ESSENTIAL: Record<CheckId, boolean> = {
@@ -474,18 +475,15 @@ async function checkNotifications(configured: boolean): Promise<CheckResult> {
     return { ...blank("notifications"), state: "skipped", summary: "Notifications are not configured on this server.", detail: [] }
   }
 
-  const key = process.env.NEXT_PUBLIC_PUSHER_KEY
-  const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER
-  if (!key || !cluster) {
+  // The same connection the app itself opens (self-hosted Soketi or Pusher).
+  const options = realtimeClientOptions()
+  if (!options) {
     return { ...blank("notifications"), state: "skipped", summary: "Notifications are not configured on this server.", detail: [] }
   }
 
   const { default: Pusher } = await import("pusher-js")
-  const client = new Pusher(key, {
-    cluster,
-    forceTLS: true,
-    authEndpoint: "/api/pusher/auth",
-  })
+  const { key, ...rest } = options
+  const client = new Pusher(key, rest)
 
   try {
     await timeout(
@@ -500,7 +498,7 @@ async function checkNotifications(configured: boolean): Promise<CheckResult> {
     return {
       ...blank("notifications"),
       state: "pass",
-      summary: "Alerts such as 'your class is starting' will arrive live.",
+      summary: "Messages and 'your class is starting' alerts will arrive live.",
       detail: [`connected via ${client.connection.state}`],
     }
   } catch (err) {
