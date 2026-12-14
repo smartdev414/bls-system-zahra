@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from "jose"
 import type { NextRequest, NextResponse } from "next/server"
 import type { PendingGooglePayload } from "@/lib/auth"
 
-// Google sign-in for the Teach Me Sign phone app.
+// Google sign-in for the Deaf Signs phone app.
 //
 // Google refuses sign-in inside an app's embedded browser, so the app opens the normal flow in the
 // system browser. That browser has its own cookies, so instead of a session cookie the callback
@@ -13,7 +13,7 @@ import type { PendingGooglePayload } from "@/lib/auth"
 
 const SECRET = new TextEncoder().encode(process.env.JWT_SECRET ?? "bsl-dev-secret-change-in-production")
 const MOBILE_COOKIE = "bsl-mobile-google"
-export const MOBILE_REDIRECT = "teachmesign://google-auth"
+export const MOBILE_REDIRECT = "deafsigns://google-auth"
 
 /** base64url(sha256(verifier)), the same transform the app applies. */
 export function challengeFor(verifier: string): string {

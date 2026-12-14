@@ -30,9 +30,20 @@ async function handlePOST(req: NextRequest) {
     }
 
     if (!user.passwordHash) {
-      await recordLogin(req, { method: "PASSWORD", email, userId: user.id, success: false, failureReason: "google-only-account" })
+      const apple = !!user.appleId && !user.googleId
+      await recordLogin(req, {
+        method: "PASSWORD",
+        email,
+        userId: user.id,
+        success: false,
+        failureReason: apple ? "apple-only-account" : "google-only-account",
+      })
       return NextResponse.json(
-        { message: "This account uses Google sign-in. Please continue with Google." },
+        {
+          message: apple
+            ? "This account uses Sign in with Apple. Please continue with Apple on your iPhone or iPad."
+            : "This account uses Google sign-in. Please continue with Google.",
+        },
         { status: 401 }
       )
     }

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 
 // Android App Links: lets the Teach Me Sign phone app open https://<this site>/reset-password/…
 // and /invite/… links itself. Android checks this file when the app is installed.
-//   MOBILE_ANDROID_PACKAGE        defaults to com.teachmesign.app (app.json → android.package)
+//   MOBILE_ANDROID_PACKAGE        defaults to uk.co.deafsigns.app (app.json → android.package)
 //   MOBILE_ANDROID_SHA256_CERTS   comma-separated SHA-256 fingerprints of the app signing key
 //                                 (Play Console → App integrity, or `eas credentials`)
 // Without fingerprints the file is not served and links keep opening in the browser.
@@ -20,7 +20,7 @@ export function GET() {
       relation: ["delegate_permission/common.handle_all_urls"],
       target: {
         namespace: "android_app",
-        package_name: process.env.MOBILE_ANDROID_PACKAGE || "com.teachmesign.app",
+        package_name: process.env.MOBILE_ANDROID_PACKAGE || "uk.co.deafsigns.app",
         sha256_cert_fingerprints: fingerprints,
       },
     },

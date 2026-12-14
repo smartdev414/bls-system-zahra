@@ -213,6 +213,11 @@ model User {
   email                  String        @unique
   passwordHash           String? // null for OAuth-only users
   googleId               String?       @unique
+  // "Sign in with Apple" from the iOS app: Apple's stable user id, and the
+  // refresh token Apple issued, kept only so the Apple link can be revoked when
+  // the account is deleted, as Apple requires (lib/apple-sign-in.ts).
+  appleId                String?       @unique
+  appleRefreshToken      String?
   name                   String
   role                   Role          @default(STUDENT)
   avatarUrl              String?
@@ -301,6 +306,7 @@ enum LoginMethod {
   PASSWORD
   GOOGLE
   REGISTER
+  APPLE
 }
 
 /// One row per sign-in attempt, successful or not (lib/activity-tracking.ts).
