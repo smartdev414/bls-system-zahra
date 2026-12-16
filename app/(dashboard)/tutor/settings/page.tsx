@@ -15,6 +15,8 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
+import { uploadImage } from "@/lib/upload-image"
 import { useFetch, usePutCallback } from "@/hooks/use-fetch"
 import { PhoneNotificationsCard } from "@/components/pwa/phone-notifications"
 
@@ -74,12 +76,10 @@ function AvatarUploader({ name, currentUrl, onUploaded }: {
     if (!file.type.startsWith("image/")) return
     setUploading(true)
     try {
-      const form = new FormData()
-      form.append("file", file)
-      const r = await fetch("/api/upload/image", { method: "POST", body: form })
-      if (!r.ok) return
-      const { fileUrl } = await r.json() as { fileUrl: string }
+      const { fileUrl } = await uploadImage(file)
       onUploaded(fileUrl)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not upload photo")
     } finally { setUploading(false) }
   }
 

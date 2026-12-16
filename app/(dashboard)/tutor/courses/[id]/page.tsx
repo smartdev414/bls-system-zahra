@@ -10,6 +10,7 @@ import {
   ArrowUp, ArrowDown, GripVertical,
 } from "lucide-react"
 import { toast } from "sonner"
+import { uploadImage } from "@/lib/upload-image"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -149,11 +150,7 @@ function ThumbnailEditor({
   async function handleFile(file: File) {
     setUploading(true)
     try {
-      const form = new FormData()
-      form.append("file", file)
-      const uploadRes = await fetch("/api/upload/image", { method: "POST", body: form })
-      if (!uploadRes.ok) throw new Error("Could not upload image")
-      const { fileUrl } = await uploadRes.json() as { fileUrl: string }
+      const { fileUrl } = await uploadImage(file)
 
       // Save to course immediately
       const saveRes = await fetch(`/api/tutor/courses/${courseId}`, {
@@ -165,8 +162,8 @@ function ThumbnailEditor({
 
       setPreview(fileUrl)
       onSaved(fileUrl)
-    } catch {
-      // silently revert — upload errors are non-critical
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not upload image")
     } finally {
       setUploading(false)
     }

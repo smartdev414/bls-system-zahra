@@ -10,6 +10,7 @@ import type { UploadedFile } from "@/components/ui/file-upload"
 import { isPowerPointMime, uploadPowerPointFile } from "@/lib/upload-powerpoint"
 import { MULTIPART_THRESHOLD, uploadFileDirect, uploadFileInParts, type UploadProgress } from "@/lib/multipart-upload"
 import { ALLOWED_UPLOAD_TYPES, MAX_UPLOAD_BYTES, MAX_UPLOAD_LABEL } from "@/lib/upload-types"
+import { uploadImage } from "@/lib/upload-image"
 
 export async function uploadFile(
   file: File,
@@ -32,14 +33,8 @@ export async function uploadFile(
   let assetType: string
 
   if (file.type.startsWith("image/")) {
-    const form = new FormData()
-    form.append("file", file)
-    const res = await fetch("/api/upload/image", { method: "POST", body: form })
-    if (!res.ok) {
-      const err = await res.json() as { message?: string }
-      throw new Error(err.message ?? "Image upload failed")
-    }
-    const json = await res.json() as { fileUrl: string; assetType: string }
+    // uploadImage turns HEIC photos into JPEG first (see lib/upload-image.ts).
+    const json = await uploadImage(file)
     fileUrl = json.fileUrl
     assetType = json.assetType
   } else if (file.size > MULTIPART_THRESHOLD) {
