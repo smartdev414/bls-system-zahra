@@ -10,7 +10,7 @@
 import { useState } from "react"
 import {
   FolderOpen, Plus, Loader2, Pencil, Trash2, PlayCircle, GraduationCap, Presentation,
-  PencilLine, Link2, FileText, ExternalLink, Upload, Paperclip, X,
+  PencilLine, Link2, Ticket, FileText, ExternalLink, Upload, Paperclip, X,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -42,6 +42,7 @@ const FOLDER_LOOK: Record<StudentResourceFolder, { icon: LucideIcon; gradient: s
   SLIDES:        { icon: Presentation,  gradient: "from-sky-500 to-blue-600",       soft: "bg-sky-100 text-sky-700" },
   PRACTICE:      { icon: PencilLine,    gradient: "from-emerald-500 to-teal-600",   soft: "bg-emerald-100 text-emerald-700" },
   LINKS:         { icon: Link2,         gradient: "from-fuchsia-500 to-purple-600", soft: "bg-fuchsia-100 text-fuchsia-700" },
+  EVENTS:        { icon: Ticket,        gradient: "from-lime-500 to-green-600",     soft: "bg-lime-100 text-lime-800" },
 }
 
 const ACCEPT =
@@ -153,7 +154,7 @@ export default function AdminStudentResourcesPage() {
       </div>
 
       {/* Folder chips: what is in each, and a filter. */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {STUDENT_RESOURCE_FOLDERS.map((f) => {
           const look = FOLDER_LOOK[f]
           const Icon = look.icon

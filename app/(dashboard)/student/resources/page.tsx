@@ -13,7 +13,7 @@ import { useState } from "react"
 import { useRememberedState } from "@/hooks/use-remembered-state"
 import {
   FolderOpen, Search, FileText, Image as ImageIcon, Music, Loader2, BookOpen, CalendarDays,
-  PlayCircle, Video, GraduationCap, Presentation, PencilLine, Link2, Files, ArrowLeft,
+  PlayCircle, Video, GraduationCap, Presentation, PencilLine, Link2, Ticket, Files, ArrowLeft,
   ExternalLink, Download, Play, X, Eye, Paperclip,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -106,6 +106,8 @@ const FOLDER_LOOK: Record<FolderKey | "ALL", { label: string; blurb: string; ico
                    gradient: "from-emerald-500 to-teal-600", soft: "bg-emerald-100 text-emerald-700" },
   LINKS:         { ...FOLDER_INFO.LINKS, icon: Link2,
                    gradient: "from-fuchsia-500 to-purple-600", soft: "bg-fuchsia-100 text-fuchsia-700" },
+  EVENTS:        { ...FOLDER_INFO.EVENTS, icon: Ticket,
+                   gradient: "from-lime-500 to-green-600", soft: "bg-lime-100 text-lime-800" },
   COURSE_FILES:  { label: "Course files", blurb: "Files from your lessons", icon: BookOpen,
                    gradient: "from-indigo-500 to-violet-600", soft: "bg-indigo-100 text-indigo-700" },
   HANDOUTS:      { label: "Class handouts", blurb: "Shared in your live classes", icon: CalendarDays,

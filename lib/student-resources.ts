@@ -5,11 +5,11 @@
 import { parseVideoLink, videoLinkUrl, VIDEO_LINK_MIME } from "@/lib/video-link"
 import type { CourseLevel } from "@/lib/levels"
 
-export type StudentResourceFolder = "EXAM_SAMPLES" | "VIDEO_LESSONS" | "SLIDES" | "PRACTICE" | "LINKS"
+export type StudentResourceFolder = "EXAM_SAMPLES" | "VIDEO_LESSONS" | "SLIDES" | "PRACTICE" | "LINKS" | "EVENTS"
 
 /** In the order the folders are shown. */
 export const STUDENT_RESOURCE_FOLDERS: readonly StudentResourceFolder[] =
-  ["VIDEO_LESSONS", "EXAM_SAMPLES", "SLIDES", "PRACTICE", "LINKS"]
+  ["VIDEO_LESSONS", "EXAM_SAMPLES", "SLIDES", "PRACTICE", "LINKS", "EVENTS"]
 
 export const FOLDER_INFO: Record<StudentResourceFolder, { label: string; blurb: string }> = {
   VIDEO_LESSONS: { label: "Video lessons", blurb: "Watch and practise along" },
@@ -17,6 +17,7 @@ export const FOLDER_INFO: Record<StudentResourceFolder, { label: string; blurb: 
   SLIDES:        { label: "Slides & reading", blurb: "Slides and notes to read" },
   PRACTICE:      { label: "Practice",      blurb: "Worksheets and exercises" },
   LINKS:         { label: "Useful links",  blurb: "Websites worth a visit" },
+  EVENTS:        { label: "Events",        blurb: "Deaf events and meet-ups" },
 }
 
 export function isStudentResourceFolder(value: unknown): value is StudentResourceFolder {

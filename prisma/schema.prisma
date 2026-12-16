@@ -1109,6 +1109,7 @@ enum StudentResourceFolder {
   SLIDES
   PRACTICE
   LINKS
+  EVENTS
 }
 
 model StudentResource {
